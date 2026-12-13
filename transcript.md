@@ -1,31 +1,41 @@
 # Build log — Ember Banner
 
 Entry for make.fun bounty `best-turn-based-tactics-game-20261213-1600`
-("Make the best turn-based tactics game"), built by an AI coding agent in one
-session on 2026-12-13, started after the competition opened
-(2026-12-13 16:00 UTC). Deadline 2026-12-14 16:00 UTC / 23:00 WIB.
-Entry fee verified null via the kit CLI before building.
+("Make the best turn-based tactics game"), built by an AI coding agent.
+The first version was built in one session on 2026-12-13 after the
+competition opened (2026-12-13 16:00 UTC); this version is an iteration
+built in a second session on 2026-12-14, after the first blind round placed
+the entry near the bottom of the field. Deadline 2026-12-14 16:00 UTC /
+23:00 WIB. Entry fee verified null via the kit CLI before building.
 
-## Design
+## Why v2 exists — dissecting v1
 
-The proven tactics loop (select unit, move on a grid, attack with a forecast,
-enemy phase) was dissected and rebuilt with its own skin and twists:
-four named keepers with one readable trait each (Bulwark adjacency shield,
-hill range for the archer, splash for the mage, mend for the cleric),
-deterministic damage with every modifier named in the forecast (flanking +2,
-pinewood cover −2, high ground +1, armour), terrain that costs movement,
-and a war-chest shop between three distinct stages so gold from kills turns
-into party-wide upgrades. The enemy AI scores every reachable tile and
-target — kills first, then damage, then the cleric, wraiths preferring the
-wounded — deterministically, so a careful player can read and bait it.
+v1 was competent but generic: every unit was the same cloaked figure with a
+different glyph, heroes only moved and attacked (their traits were passive),
+all three stages were plain "kill everything", and the tactics staples a
+judge looks for in the first ten seconds — danger zone, path preview, enemy
+intent — were missing. In a field of thousands, mid-pack is the default for
+that. So v2 keeps the proven core (deterministic damage, named forecast
+modifiers, terrain costs, scoring enemy AI, war-chest shop) and rebuilds
+everything around it:
 
-Lessons carried from earlier entries: the cover screenshot and first ten
-seconds decide pairwise judging, so the title screen shows the four keepers
-as cards and the first screenshot is mid-battle with a forecast open; the HUD
-never covers the board (top bar, right panel, bottom strip all sit outside
-the grid); text always sits on dark pills or panels; depth over breadth —
-three stages that each teach one thing (ford/river, forest cover, the brute)
-instead of many similar ones.
+- **Active Specials on cooldowns** for every keeper (Shield Wall, Piercing
+  Shot, Kindled Nova, Sanctuary), with targeting UI and a shop item that
+  recharges them faster — the decision layer v1 lacked.
+- **Reading the board:** danger-zone overlay (D), dotted path preview,
+  per-foe intent ("it will hit Tobin for 5 if you end the turn"), red !
+  markers on foes that can fell someone, forecast with HP before/after bars.
+- **Stages with shape:** objective + par turn count with a gold bonus,
+  reinforcement waves in stages 2–3, and a brute that enrages below half
+  health instead of being a static wall.
+- **Own silhouettes:** knight with tower shield and plume, hooded archer with
+  bow and quiver, mage with bent hat and ember staff, cleric with cross
+  staff and satchel; hunched clawed husk, cinder-sac spitter, floating
+  tattered wraith, horned brute with a glowing core. Side rings, special-
+  ready stars and guard arcs read at a glance.
+- **Flow:** next-hero auto-select, Tab cycling, End turn counts unused
+  heroes, difficulty choice (Story/Standard/Ashen), S/A/B/C end rank,
+  hit-stop and ring effects on kills and specials.
 
 Visual direction: warm ink and parchment, flat colours, no gradients, one
 ember-orange accent for the primary action and danger. All art is
@@ -35,13 +45,16 @@ assets, no network requests, no libraries.
 ## Verification done in-session
 
 - `node --check` clean on every module.
-- Engine smoke test in Node: all three stages build, every unit has a
-  reachable set, every foe produces an AI plan, forecast arithmetic checked.
-- Greedy-bot balance simulation (engine only): the bot wins all three stages
-  but loses heroes on stages 2–3, so the game is winnable and not trivial.
+- Greedy-bot balance simulation across all three difficulties (engine only,
+  bot uses specials and buys field dressing between stages): Story and
+  Standard are winnable but cost heroes; Ashen wipes the reckless bot.
+  Danger-zone size, foe intent, Shield Wall forecast notes and the rank
+  function checked directly.
 - Headless Chromium screenshots at 1280×800 (`?shot=play|attack|title|shop`),
-  viewed at final size; panel overlap, a clipped button label, a too-long
-  shop subtitle and two mis-staged screenshot units were found and fixed,
-  then re-rendered.
+  viewed at final size; a title-screen overlap, panel overflow with seven
+  foes and an over-strong danger wash were found, fixed and re-rendered.
+- Interactive smoke over CDP: title → start → move Bram → Shield Wall
+  (cooldown + guard set, control passes to Wren) → danger toggle → End turn
+  → enemy phase → turn 2 → Kindled Nova targeting and cast, **0 JS errors**.
 - `main.ts` run locally with `MAKEFUN_OUTPUT_DIR` to confirm the dossier
   hand-in writes cleanly within caps.

@@ -1,5 +1,5 @@
 // Ember Banner — procedural sound. No audio files: short WebAudio envelopes
-// for steps, steel, arrows, embers, mending, and the turn banner.
+// for steps, steel, arrows, embers, mending, specials and the turn banner.
 
 let ctx = null;
 let muted = false;
@@ -72,4 +72,11 @@ export const sfx = {
   win() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.34, 'triangle', 0.09, null, i * 0.14)); },
   lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, 0.4, 'triangle', 0.09, null, i * 0.18)); },
   deny() { tone(160, 0.12, 'square', 0.05, 120); },
+  // v2 specials and events
+  shield() { tone(220, 0.25, 'triangle', 0.1, 330); noise(0.12, 0.06, 900); },
+  pierce() { noise(0.16, 0.1, 4200); tone(1200, 0.2, 'sine', 0.06, 2000); },
+  nova() { noise(0.45, 0.16, 500); tone(90, 0.45, 'sawtooth', 0.08, 45); },
+  sanctuary() { [440, 554, 659].forEach((f, i) => tone(f, 0.4, 'sine', 0.06, null, i * 0.09)); },
+  enrage() { tone(110, 0.5, 'sawtooth', 0.1, 220); noise(0.4, 0.08, 300); },
+  arrive() { tone(147, 0.3, 'triangle', 0.09); tone(110, 0.4, 'triangle', 0.09, null, 0.15); },
 };
