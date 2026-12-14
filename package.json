@@ -1,1 +1,1 @@
-{"description":"Ember Banner — a turn-based tactics game for the make.fun best-turn-based-tactics-game bounty","engines":{"node":">=22"},"license":"MIT","name":"ember-banner","private":true,"type":"module","version":"3.0.0"}
+{"description":"Ember Banner — no dice, every wound is a decision. A turn-based tactics game for the make.fun best-turn-based-tactics-game bounty.","engines":{"node":">=22"},"license":"MIT","name":"ember-banner","private":true,"scripts":{"handin":"node main.ts","start":"node serve.ts"},"type":"module","version":"4.0.0"}

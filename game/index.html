@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Ember Banner — four keepers, three stands, exact damage. A turn-based tactics game with no dice and no assets: every unit is drawn in code.">
-<title>Ember Banner — a turn-based tactics game</title>
+<meta name="description" content="Ember Banner — no dice, every wound is a decision. Four keepers, three stands, exact damage forecast before you commit, and the danger zone hatched red from the first order. A turn-based tactics game drawn entirely in code.">
+<title>Ember Banner — no dice, every wound is a decision</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #211d18; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d1913; }
   body { display: grid; place-items: center; }
   #game { display: block; touch-action: none; }
   /* Read aloud, never shown: the status line screen readers announce. */
@@ -14,8 +14,8 @@
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="Ember Banner: Bram starts selected — click the gold-ringed tile to move him, press Wait to hand over to Wren, then End turn. Click a blue tile to move, a red-ringed enemy to attack. Damage is exact and forecast before you commit. Press D for the danger zone, S for a hero's special."></canvas>
+<canvas id="game" aria-label="Ember Banner, a turn-based tactics game. Bram starts selected: click the gold-ringed tile to move him to safe ground, press Wait to hand over to Wren, then End turn. Blue tiles are reachable, red hatching is where the ash host can strike next turn, and damage is exact and forecast before you commit. Press D for the danger zone, S for a keeper's special, Tab to cycle keepers."></canvas>
 <p id="status" role="status" aria-live="polite"></p>
-<script type="module" src="./src/main.js"></script>
+<script type="module" src="./src/game.js"></script>
 </body>
 </html>
