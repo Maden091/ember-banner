@@ -2,12 +2,14 @@
 // Rules live in engine.js, drawing in render.js; this file conducts.
 // v2: active Specials, danger overlay, path preview, enemy intent, waves,
 // brute enrage, difficulty, par bonus, end rank and next-hero auto-select.
+// v3: a three-step opening coach (gold-ringed first move, hand-over, end
+// turn), danger zone on from the first order, and harder-landing hits.
 
-import { STAGES, SHOP } from './data.js';
+import { STAGES, SHOP, TERRAIN } from './data.js';
 import {
   newBattle, reachable, pathTo, forecast, canHit, planFoe, checkEnd,
   unitAt, heroesOf, foesOf, dist, dangerTiles, foeIntents, spawnWave,
-  checkEnrage, finalRank,
+  checkEnrage, finalRank, tileAt,
 } from './engine.js';
 import { draw, buttonsFor, BOARD, W, H, tileCenter } from './render.js';
 import { sfx, setMuted } from './audio.js';
@@ -23,6 +25,7 @@ const ui = {
   undoSnapshot: null, banner: null, shake: 0,
   difficulty: 'standard', rank: null,
   danger: false, dangerSet: null, intents: null,
+  coach: 0, coachTile: null, // 0 off | 1 move Bram | 2 hand over | 3 end turn
   targeting: null, targetTiles: null, // 'nova' | 'pierce'
   fx: { particles: [], floaters: [], projectiles: [], rings: [] },
   stats: { turns: 0, kills: 0, goldEarned: 0 },
@@ -109,6 +112,7 @@ function hurt(u, dmg, color = '#ffd9c9') {
   u.hp -= dmg;
   u.flash = 0.22;
   floater(u.col, u.row, `−${dmg}`, color);
+  ring(u.col, u.row, u.side === 'foe' ? '#ffd9c9' : '#e07840', 46);
   const { x, y } = tileCenter(u.col, u.row);
   burst(x, y - 8, u.side === 'foe' ? '#c9c2b4' : '#e07840', 14);
   if (u.hp <= 0 && u.alive) {
@@ -220,6 +224,7 @@ function specialTargets(hero) {
 
 async function useSpecial(hero, tile) {
   const sp = hero.special;
+  coachActed();
   ui.busy = true;
   ui.targeting = null; ui.targetTiles = null;
   hero.acted = true; hero.moved = true;
@@ -286,6 +291,29 @@ function armSpecial(hero) {
   log(`${sp.name}: ${sp.text}`);
 }
 
+// --- opening coach ----------------------------------------------------------
+// One suggested first move: as far toward the host as Bram can get without
+// standing in the danger zone, preferring pinewood cover. It teaches move,
+// hand-over and end turn by doing, then gets out of the way for good.
+function coachFirstTile(hero) {
+  const reach = reachable(state, hero);
+  const danger = dangerTiles(state);
+  let best = null;
+  for (const key of reach.keys()) {
+    const [col, row] = key.split(',').map(Number);
+    if (col === hero.col && row === hero.row) continue;
+    const nearest = Math.min(...foesOf(state).map((f) => Math.abs(f.col - col) + Math.abs(f.row - row)));
+    const cover = (TERRAIN[tileAt(state, col, row)] || {}).cover || 0;
+    const score = (danger.has(key) ? 100 : 0) + nearest * 4 - cover * 3 - col;
+    if (!best || score < best.score) best = { col, row, score };
+  }
+  return best;
+}
+
+function coachActed() {
+  if (ui.coach === 1 || ui.coach === 2) { ui.coach = 3; ui.coachTile = null; }
+}
+
 // --- flow -----------------------------------------------------------------
 function startStage(index, carriedHp) {
   state = newBattle(index, bonus, carriedHp, ui.difficulty);
@@ -301,10 +329,13 @@ function startStage(index, carriedHp) {
   sfx.banner();
   refreshTactics();
   select(heroesOf(state)[0] || null);
+  ui.coach = index === 0 && state.selected ? 1 : 0;
+  ui.coachTile = ui.coach === 1 ? coachFirstTile(state.selected) : null;
 }
 
 function startGame() {
   bonus = { atk: 0, hp: 0, move: 0, cd: 0 };
+  ui.danger = true; // readable board from the first order; D turns it off
   ui.gold = 40;
   ui.stats = { turns: 0, kills: 0, goldEarned: 0 };
   ui.wonGame = false;
@@ -322,7 +353,13 @@ async function afterAction() {
       ui.stats.goldEarned += parBonus;
       log(`Held in ${state.turn} turns — par is ${state.stage.par}. +${parBonus} gold.`);
     }
-    await wait(0.7);
+    banner('Stand held', parBonus ? `Under par — +${parBonus} gold` : state.stage.name);
+    for (const u of heroesOf(state)) {
+      const { x, y } = tileCenter(u.col, u.row);
+      burst(x, y - 24, '#d9a441', 20, 110);
+      ring(u.col, u.row, '#d9a441', 64);
+    }
+    await wait(1.15);
     if (state.stageIndex >= STAGES.length - 1) {
       ui.wonGame = true;
       ui.rank = finalRank(ui.stats, heroesOf(state).length, ui.difficulty);
@@ -346,6 +383,7 @@ async function afterAction() {
 }
 
 async function enemyPhase() {
+  ui.coach = 0; ui.coachTile = null;
   ui.busy = true;
   state.selected = null; ui.reach = null; ui.path = null; ui.undoSnapshot = null;
   ui.targeting = null; ui.targetTiles = null;
@@ -412,6 +450,7 @@ function selectNext(after) {
 }
 
 async function playerAttack(hero, target) {
+  coachActed();
   ui.busy = true;
   hero.acted = true; hero.moved = true;
   ui.reach = null; ui.path = null; ui.undoSnapshot = null;
@@ -423,6 +462,7 @@ async function playerAttack(hero, target) {
 }
 
 async function playerMend(healer, ally) {
+  coachActed();
   ui.busy = true;
   healer.acted = true; healer.moved = true;
   ui.reach = null; ui.path = null; ui.undoSnapshot = null;
@@ -441,6 +481,7 @@ async function playerMove(hero, col, row) {
   sfx.move();
   await slide(hero, path);
   ui.busy = false;
+  if (ui.coach === 1) { ui.coach = 2; ui.coachTile = null; }
   log(`${hero.name} moves.`);
   refreshTactics();
 }
@@ -529,6 +570,7 @@ canvas.addEventListener('click', async (ev) => {
     if (b.id === 'endturn' && state.phase === 'player') { await enemyPhase(); return; }
     if (b.id === 'special' && state.selected) { armSpecial(state.selected); return; }
     if (b.id === 'wait' && state.selected && !state.selected.acted) {
+      coachActed();
       const done = state.selected;
       done.acted = true; done.moved = true;
       ui.reach = null; ui.path = null; ui.undoSnapshot = null;
@@ -616,6 +658,7 @@ window.addEventListener('keydown', async (ev) => {
   if (ui.screen === 'battle' && !ui.busy && state.phase === 'player') {
     if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); await enemyPhase(); }
     if (key === 'w' && state.selected && !state.selected.acted) {
+      coachActed();
       const done = state.selected;
       done.acted = true; done.moved = true;
       ui.reach = null; ui.path = null; ui.undoSnapshot = null;
@@ -631,6 +674,7 @@ window.addEventListener('keydown', async (ev) => {
 
 // --- screenshot staging (?shot=title|play|attack|shop) ---------------------
 function stageShot(name) {
+  ui.coach = 0; ui.coachTile = null;
   if (name === 'title') return;
   if (name === 'win') {
     bonus = { atk: 1, hp: 3, move: 0, cd: 0 };

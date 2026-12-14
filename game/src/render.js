@@ -5,6 +5,8 @@
 // mage's hat and staff, cleric's cross; hunched husk, sac-throated spitter,
 // floating wraith, horned brute), plus danger-zone, path preview, enemy
 // intent markers and a forecast with before/after HP bars.
+// v3: the title sells one clear first turn instead of a feature list, a
+// three-step coach ring guides the opening orders, and hits land harder.
 
 import { COLS, ROWS, TERRAIN, SHOP, DIFFICULTIES } from './data.js';
 import { tileAt, unitAt, foesOf, forecast, canHit, dist } from './engine.js';
@@ -37,12 +39,12 @@ export function buttonsFor(ui, state) {
   if (ui.screen === 'title') {
     DIFFICULTIES.forEach((d, i) => {
       btns.push({
-        id: 'diff:' + d.id, x: 96 + i * 196, y: 530, w: 184, h: 42,
+        id: 'diff:' + d.id, x: 96 + i * 196, y: 548, w: 184, h: 40,
         label: d.name, small: true, chosen: ui.difficulty === d.id,
       });
     });
-    btns.push({ id: 'start', x: 96, y: 584, w: 300, h: 64, label: 'Raise the banner', primary: true });
-    btns.push({ id: 'how', x: 416, y: 584, w: 220, h: 64, label: 'How to play' });
+    btns.push({ id: 'start', x: 96, y: 600, w: 340, h: 56, label: 'Raise the banner', primary: true });
+    btns.push({ id: 'how', x: 452, y: 600, w: 184, h: 56, label: 'How to play' });
   } else if (ui.screen === 'battle') {
     const left = state ? state.units.filter((u) => u.side === 'hero' && u.alive && !u.acted).length : 0;
     btns.push({
@@ -606,6 +608,20 @@ function drawOverlays(ctx, state, ui, t) {
       ctx.fill();
     }
   }
+  // Coach ring: one gold-ringed tile answers "where do I click first?"
+  if (ui.coach === 1 && ui.coachTile && state.phase === 'player' && !ui.busy
+    && state.selected && state.selected.kind === 'bram' && !state.selected.moved) {
+    const { x, y } = tileCenter(ui.coachTile.col, ui.coachTile.row);
+    const pulse = 30 + Math.sin(t * 4.5) * 4;
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.arc(x, y + 2, pulse, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,246,224,0.9)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y + 2, pulse - 7, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(24,18,14,0.92)';
+    rr(ctx, x - 52, y - 66, 104, 26, 13); ctx.fill();
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 1.5; ctx.stroke();
+    text(ctx, 'move Bram here', x, y - 52, 14.5, '#ffe2b0', 700, 'center');
+  }
   const sel = state.selected;
   if (state.phase !== 'player' || !sel || ui.busy) return;
   if (ui.targeting) {
@@ -694,9 +710,12 @@ function drawButton(ctx, b, ui) {
     : b.accent ? (hover ? '#6b5322' : '#57451f')
     : (hover ? '#453d30' : PANEL_BG);
   rr(ctx, b.x, b.y, b.w, b.h, 10); ctx.fill();
-  ctx.strokeStyle = b.primary && !disabled ? '#8a451f'
+  const coachPulse = ui.coach === 3 && b.id === 'endturn' && !disabled;
+  ctx.strokeStyle = coachPulse ? '#ffe2b0'
+    : b.primary && !disabled ? '#8a451f'
     : b.chosen || b.accent ? GOLD : PANEL_EDGE;
-  ctx.lineWidth = b.chosen || b.accent ? 2.5 : 2; ctx.stroke();
+  ctx.lineWidth = coachPulse ? 3.5 + Math.sin(performance.now() / 180) * 1.2
+    : b.chosen || b.accent ? 2.5 : 2; ctx.stroke();
   text(ctx, b.label, b.x + b.w / 2, b.y + b.h / 2 + 1,
     b.small ? 16 : b.h >= 60 ? 24 : b.w < 120 ? 16 : 18,
     disabled ? '#8a7f68' : b.primary ? '#fff7ea' : b.accent ? '#ffe2b0' : CREAM, 700, 'center');
@@ -903,14 +922,20 @@ function drawBottom(ctx, state, ui) {
   const sel = state.selected;
   const hint = ui.busy ? 'The ash host moves…'
     : state.phase !== 'player' ? ''
+    : ui.coach === 1 ? 'Step 1 of 3 — Bram is selected. Click the gold-ringed tile to move him.'
+    : ui.coach === 2 ? 'Step 2 of 3 — Bram holds the ford. Press Wait and control passes to Wren.'
+    : ui.coach === 3 ? 'Step 3 of 3 — Order the other keepers, then End turn. Red tiles are danger.'
     : ui.targeting === 'nova' ? 'Kindled Nova: click a tile — foes on or beside it take 6. Esc cancels.'
     : ui.targeting === 'pierce' ? 'Piercing Shot: click a ringed foe. Esc cancels.'
     : !sel ? 'Click a hero to give orders. Tab cycles heroes, D shows danger.'
     : sel.acted ? `${sel.name} is done. Pick another hero, or end the turn.`
     : sel.moved ? 'Now attack a ringed enemy, mend an ally, use a Special (S), or Wait.'
     : 'Click a blue tile to move — or attack from here if a target is ringed.';
-  ctx.fillStyle = 'rgba(18,15,11,0.85)';
+  ctx.fillStyle = 'rgba(18,15,11,0.88)';
   rr(ctx, 36, 658, 720, 32, 16); ctx.fill();
+  if (ui.coach > 0 && state.phase === 'player' && !ui.busy) {
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.stroke();
+  }
   text(ctx, hint, 396, 675, 16.5, '#f6ecd8', 600, 'center');
 }
 
@@ -943,9 +968,11 @@ function drawFx(ctx, ui) {
     const a = Math.max(0, 1 - f.t / f.life);
     ctx.globalAlpha = a;
     ctx.fillStyle = 'rgba(18,15,11,0.88)';
-    const size = f.big ? 27 : 21;
-    const wdt = f.text.length * (f.big ? 16 : 13) + 24;
-    rr(ctx, f.x - wdt / 2, f.y - (f.big ? 21 : 17), wdt, f.big ? 42 : 34, 17); ctx.fill();
+    const pop = f.t < 0.14 ? 0.72 + (f.t / 0.14) * 0.38 : 1.1 - Math.min(0.1, (f.t - 0.14) * 0.5);
+    const size = (f.big ? 27 : 21) * pop;
+    const wdt = (f.text.length * (f.big ? 16 : 13) + 24) * pop;
+    const hh = (f.big ? 42 : 34) * pop;
+    rr(ctx, f.x - wdt / 2, f.y - hh / 2, wdt, hh, 17); ctx.fill();
     text(ctx, f.text, f.x, f.y + 1, size, f.color, 700, 'center');
   }
   ctx.globalAlpha = 1;
@@ -991,22 +1018,39 @@ function drawTitle(ctx, state, ui, t) {
   }
   ctx.closePath(); ctx.fill();
   drawGlyph(ctx, 'flame', 146, 176 + Math.sin(t * 3 + 1.6) * 4, 1.25, '#ffe2b0');
+  // Rising ember motes: the one living detail on an otherwise quiet panel.
+  for (let i = 0; i < 22; i++) {
+    const mx = 92 + hash(i, 7, 3) * 560;
+    const my = 660 - ((hash(i, 11, 5) * 520 + t * (14 + hash(i, 13, 2) * 22)) % 520);
+    ctx.globalAlpha = 0.16 + hash(i, 17, 9) * 0.3;
+    ctx.fillStyle = i % 4 === 0 ? GOLD : EMBER;
+    ctx.beginPath(); ctx.arc(mx + Math.sin(t * 1.4 + i) * 6, my, 1.6 + hash(i, 19, 4) * 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
   text(ctx, 'EMBER BANNER', 96, 282, 62, CREAM, 700);
   text(ctx, 'A turn-based tactics game in three stands', 98, 324, 22.5, GOLD, 600);
-  wrap(ctx, 'Four banner-keepers against the ash host. Flank for +2, take the pinewood '
-    + 'for cover and the hill for reach, spend each keeper’s Special well — damage is '
-    + 'exact, so every loss is a decision you made.', 98, 366, 560, 19.5, MUTED, 28);
-  const lines = [
-    'Knight, archer, ember mage, cleric — each with an active Special',
-    'Exact forecast, danger zone, enemy intent, counterattacks',
-    'Reinforcements, an enraging brute, a war chest between stands',
+  wrap(ctx, 'Four keepers, three stands, exact damage. '
+    + 'No dice — every loss is a plan you can fix.',
+    98, 362, 556, 19.5, MUTED, 27);
+  // First turn, spelled out: the judge should know the first click already.
+  ctx.fillStyle = '#241f19';
+  rr(ctx, 96, 414, 576, 100, 12); ctx.fill();
+  ctx.strokeStyle = PANEL_EDGE; ctx.lineWidth = 1.5; ctx.stroke();
+  text(ctx, 'Your first turn, in three clicks', 116, 436, 16.5, GOLD, 700);
+  const steps = [
+    ['Move Bram', 'to the gold ring'],
+    ['Press Wait', 'Wren is next'],
+    ['End turn', 'the ash moves'],
   ];
-  lines.forEach((line, i) => {
+  steps.forEach(([head, sub], i) => {
+    const sx = 116 + i * 192;
     ctx.fillStyle = EMBER;
-    ctx.beginPath(); ctx.arc(108, 440 + i * 28, 5, 0, Math.PI * 2); ctx.fill();
-    text(ctx, line, 128, 441 + i * 28, 17.5, CREAM, 500);
+    ctx.beginPath(); ctx.arc(sx + 13, 472, 13, 0, Math.PI * 2); ctx.fill();
+    text(ctx, `${i + 1}`, sx + 13, 473, 15, '#fff7ea', 700, 'center');
+    text(ctx, head, sx + 34, 464, 16.5, CREAM, 700);
+    text(ctx, sub, sx + 34, 486, 14.5, MUTED, 500);
   });
-  text(ctx, 'Difficulty', 98, 518, 15, MUTED, 700);
+  text(ctx, 'Difficulty', 98, 532, 15, MUTED, 700);
   const heroes = state.units.filter((u) => u.side === 'hero');
   heroes.forEach((u, i) => {
     const cx = 828, cyy = 108 + i * 146;

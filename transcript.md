@@ -58,3 +58,32 @@ assets, no network requests, no libraries.
   → enemy phase → turn 2 → Kindled Nova targeting and cast, **0 JS errors**.
 - `main.ts` run locally with `MAKEFUN_OUTPUT_DIR` to confirm the dossier
   hand-in writes cleanly within caps.
+
+## v3 — first five seconds (2026-12-14, after round 2: #4,414 of 10,382)
+
+Round 2 proved the v2 systems work but the opening still asked the judge to
+read. v3 changes only the opening and the feel, no balance numbers:
+
+- **Title sells one turn, not a feature list:** two-line pitch ("exact
+  damage, no dice") plus a "Your first turn, in three clicks" strip —
+  Move Bram to the gold ring → Press Wait, Wren is next → End turn.
+  Rising ember motes are the one living detail on the quiet panel.
+- **Three-step opening coach:** Bram starts selected with a pulsing gold
+  ring on a suggested tile (farthest toward the host that is outside the
+  danger zone, preferring cover — tile 3,4 on stage 1), a step hint in the
+  bottom bar, then hand-over and a pulsing End turn button. Any real
+  action (attack, mend, Special, Wait) advances it; the enemy phase ends
+  it for good.
+- **Danger zone on from the first order** (D toggles off), so the board is
+  readable before anyone gets hurt.
+- **Hits land harder:** impact ring on every blow, damage floaters pop in,
+  and a held stand now banners "Stand held" with ember bursts over the
+  surviving keepers before the war chest opens.
+
+Verified in-session: `node --check` clean on every module; coach tile
+computed from the engine (3,4 — outside all 37 danger tiles); CDP smoke
+title → start (coach 1, danger on) → click gold ring (Bram to 3,4, coach 2)
+→ Wait (coach 3, Wren selected) → End turn → turn 2 with Bram unhurt,
+**0 JS errors**; four fresh 1280×800 screenshots viewed at final size (a
+title pitch line hidden behind the steps strip was found, shortened and
+re-rendered); `main.ts` hand-in re-run locally within caps.

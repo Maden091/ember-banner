@@ -1,11 +1,10 @@
-// Ember Banner — hand-in program (Node 22, standard library only).
+// Ember Banner v3 — hand-in program (Node 22+, standard library only).
 //
-// The game itself is the static site under game/ (index.html plus ES modules,
+// The playable game is the static site in game/ (index.html plus ES modules,
 // no build step, no network). This program is what the grader runs: it copies
-// game/ and screenshots/ next to itself into the output directory and writes
-// dossier.json there with the vendored make.fun library, so the judge reads
-// exactly the files in this repository. The first screenshot by name is the
-// cover.
+// game/ and screenshots/ into the output directory and writes dossier.json
+// there with the vendored make.fun library, so the judge reads exactly the
+// files in this repository. The first screenshot by name is the cover.
 //
 // Play locally:  node serve.ts        then open the address it prints.
 // Test the hand-in outside the grader:
@@ -18,6 +17,12 @@ import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-g
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Fail loudly rather than hand in an empty shell if the game tree is missing.
+if (!existsSync(join(here, 'game', 'index.html'))) {
+  console.error('Ember Banner: game/index.html not found next to main.ts — nothing handed in.');
+  process.exit(1);
+}
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });

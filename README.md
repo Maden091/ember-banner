@@ -1,7 +1,3 @@
-[![make.fun · best-turn-based-tactics-game-20261213-1600](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
-[![rank](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/Maden091/ember-banner/rank.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
-[![reward](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/Maden091/ember-banner/reward.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
-
 # Ember Banner
 
 [![make.fun bounty](https://img.shields.io/badge/make.fun-best--turn--based--tactics--game-orange)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600)
@@ -12,7 +8,10 @@ A turn-based tactics game for the [make.fun "best turn-based tactics game"
 bounty](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600).
 Four banner-keepers — a knight, an archer, an ember mage and a field cleric —
 make three stands against the ash host on a 9×7 grid. Damage is exact and
-forecast before you commit, so every loss is a decision you made.
+forecast before you commit, so every loss is a decision you made. Your first
+turn is coached in three clicks: move Bram to the gold ring, press Wait to
+hand over to Wren, then End turn — and the danger zone is on from the first
+order, so the board is readable before anyone gets hurt.
 
 ![Ember Banner gameplay](screenshots/1-play.jpg)
 
@@ -37,8 +36,8 @@ forecast before you commit, so every loss is a decision you made.
   ally already stands beside your target** (flanking), **+1 and +1 range**
   for ranged units on a hill. The side panel forecasts every blow with HP
   before and after, including the counterattack, and names every modifier.
-- **Read the ash.** Press **D** for the danger zone — every tile the host can
-  strike next turn. Hover a foe to read its intent; a red **!** means it can
+- **Read the ash.** The danger zone starts **on** (press **D** to toggle) —
+  every tile the host can strike next turn, tinted red. Hover a foe to read its intent; a red **!** means it can
   fell someone if you end the turn now. Husks shamble, cinder spitters lob
   from two tiles, pale wraiths run down whoever is already hurt, and the
   cinder brute **enrages below half health** (+2 attack, +1 move).
